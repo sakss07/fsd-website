@@ -88,7 +88,21 @@
     $('#spots-progress').style.width = `${capacity ? Math.min(100,current/capacity*100) : 0}%`;
     form.hidden = false; $('#success-state').hidden = true; form.reset(); errorBox.textContent = '';
     form.querySelectorAll('.invalid').forEach(el => el.classList.remove('invalid'));
+    renderRegistrations(event);
     modal.classList.add('open'); modal.setAttribute('aria-hidden','false'); document.body.style.overflow='hidden'; $('#close-modal').focus();
+  }
+  function renderRegistrations(event) {
+    const records = safeRead()[event.id] || [];
+    $('#registration-count').textContent = `${records.length} ${records.length === 1 ? 'student' : 'students'}`;
+    if (!records.length) {
+      $('#registration-list').innerHTML = '<div class="registration-empty">No students have signed up in this browser yet.</div>';
+      return;
+    }
+    $('#registration-list').innerHTML = [...records].reverse().map(record => {
+      const registeredDate = String(record.registeredAt || '').slice(0,10);
+      const dateLabel = registeredDate ? prettyDate(registeredDate) : 'Recently';
+      return `<article class="registration-row"><div class="registration-main"><strong>${esc(record.name)}</strong><span>${esc(record.email)}</span></div><div class="registration-details"><span>Student ID: ${esc(record.studentId)}</span><span>${esc(record.year)}</span><small>Registered ${esc(dateLabel)}</small></div></article>`;
+    }).join('');
   }
   function closeModal() { modal.classList.remove('open'); modal.setAttribute('aria-hidden','true'); document.body.style.overflow=''; selectedEvent=null; }
   function showToast(message) { const toast=$('#toast'); toast.textContent=message; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>toast.classList.remove('show'),2800); }
@@ -114,11 +128,14 @@
     if (list.some(item => item.email === email)) { errorBox.textContent = 'This email is already registered for this event.'; return; }
     const capacity = Number(selectedEvent.capacity) || 0;
     if (capacity && Number(selectedEvent.registrations) + list.length >= capacity) { errorBox.textContent = 'This event is full. Check back with the organizer for updates.'; return; }
-    list.push({name:String(data.get('name')).trim(),email,studentId:String(data.get('studentId')).trim(),year:String(data.get('year')),registeredAt:new Date().toISOString()});
+    const student = {name:String(data.get('name')).trim(),email,studentId:String(data.get('studentId')).trim(),year:String(data.get('year')),registeredAt:new Date().toISOString()};
+    list.push(student);
     registrations[selectedEvent.id] = list;
     if (!safeWrite(registrations)) return;
     form.hidden = true; $('#success-state').hidden = false;
-    $('#success-copy').textContent = `Thanks, ${String(data.get('name')).trim()}! Your demo registration for ${selectedEvent.name} is saved in this browser. Event details: ${prettyDate(selectedEvent.date)} at ${selectedEvent.venue}.`;
+    $('#success-copy').textContent = `Your registration for ${selectedEvent.name} is saved in this browser. Details:`;
+    $('#success-details').innerHTML = `<dl><div><dt>Name</dt><dd>${esc(student.name)}</dd></div><div><dt>Email</dt><dd>${esc(student.email)}</dd></div><div><dt>Student ID</dt><dd>${esc(student.studentId)}</dd></div><div><dt>Year</dt><dd>${esc(student.year)}</dd></div></dl>`;
+    renderRegistrations(selectedEvent);
     showToast('Your demo registration is saved on this device.');
   });
 
