@@ -1,4 +1,4 @@
-# Campusly * College Event Management
+# Campusly | College Event Management
 
 A responsive, data-driven campus event portal built from `College_Event_Management_Cleaned_Phase1.csv`.
 
