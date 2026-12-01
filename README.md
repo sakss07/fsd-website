@@ -1,25 +1,30 @@
-# Campusly — College Event Management
+# Campusly * College Event Management
 
-A responsive campus event portal built from the supplied College Event Management dataset.
-
-## Features
-
-- Browse 80 event records across seven event types.
-- Search by event name, type, venue, department, and organizer.
-- Filter and sort events; open a detail view with date, venue, capacity, and organizer.
-- Try the registration flow with field validation, duplicate-email and capacity checks.
-- Responsive layout, keyboard interaction, reduced-motion support, and animated transitions.
+A responsive, data-driven campus event portal built from `College_Event_Management_Cleaned_Phase1.csv`.
 
 ## Run locally
 
-The page loads its event data from `events.json`, so serve this folder over HTTP instead of opening `index.html` directly. For example:
+Keep `index.html`, `styles.css`, `app.js`, and `events.json` together. Since the page loads its dataset with `fetch`, open the folder through a local web server rather than opening the HTML file directly.
 
-```sh
-python -m http.server 8000
+From this folder, run:
+
+```powershell
+py -m http.server 8000
 ```
 
-Then open http://localhost:8000.
+Then visit [http://localhost:8000](http://localhost:8000).
 
-## Dataset and demo registration
+## What it does
 
-The supplied dataset contains 1,961 registration rows for 80 events. Its dates are from 2025, so these are historical project records. The form saves demo registrations only in the current browser's local storage; connect an authorized backend to accept real registrations.
+- Displays summary metrics calculated from the included event records.
+- Searches by event name, type, venue, department, and organizer.
+- Filters by event type and sorts by popularity, date, rating, or name.
+- Opens an event detail panel with venue, organizer, department, capacity, and registration information.
+- Provides a responsive registration form with required fields, email and student ID validation, duplicate-email and capacity checks.
+- Saves demo registrations in browser local storage. These registrations are local to the device and do not submit to a college server.
+- Includes reduced-motion support and keyboard-accessible event cards and dialogs.
+
+## Dataset note
+
+The supplied CSV contains 1,961 student registration rows for 80 events. Its event dates are from 2025, so listings are historical project data. The registration form demonstrates the interaction flow; connect it to an authorized backend to accept real registrations.
+
