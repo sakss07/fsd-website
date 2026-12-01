@@ -24,7 +24,7 @@
     $('#stat-events').textContent = number(events.length);
     $('#stat-attendance').textContent = number(events.reduce((total, event) => total + (Number(event.attended) || 0), 0));
     const ratings = events.filter(event => Number(event.rating) > 0).map(event => ({value:Number(event.rating),count:Number(event.ratingCount)||1}));
-    $('#stat-rating').textContent = ratings.length ? `${(ratings.reduce((a,b) => a+b.value*b.count, 0) / ratings.reduce((a,b) => a+b.count, 0)).toFixed(1)} / 5` : '*';
+    $('#stat-rating').textContent = ratings.length ? `${(ratings.reduce((a,b) => a+b.value*b.count, 0) / ratings.reduce((a,b) => a+b.count, 0)).toFixed(1)} / 5` : '-';
     $('#stat-types').textContent = number(new Set(events.map(event => event.type)).size);
     $('#nav-event-count').textContent = events.length;
     [...new Set(events.map(event => event.type))].sort().forEach(type => {
@@ -57,12 +57,12 @@
     grid.hidden = items.length === 0;
     grid.innerHTML = items.map((event,index) => {
       const color = typeClasses[event.type] || 'default';
-      const rating = Number(event.rating) > 0 ? `<span class="rating">* ${Number(event.rating).toFixed(1)}</span>` : '';
+      const rating = Number(event.rating) > 0 ? `<span class="rating">Rating ${Number(event.rating).toFixed(1)}</span>` : '';
       return `<article class="event-card" tabindex="0" role="button" aria-label="View ${esc(event.name)}" data-event-id="${esc(event.id)}" style="animation-delay:${Math.min(index*35,280)}ms">
-        <div class="event-cover cover-${color}"><span class="cover-symbol" aria-hidden="true">${typeIcons[event.type] || '*'}</span><span class="event-tag">${esc(event.type)}</span></div>
+        <div class="event-cover cover-${color}"><span class="cover-symbol" aria-hidden="true">${typeIcons[event.type] || '+'}</span><span class="event-tag">${esc(event.type)}</span></div>
         <div class="event-body"><div class="event-title-row"><h3 class="event-title">${esc(event.name)}</h3>${rating}</div>
         <div class="event-meta"><span>Date: ${esc(prettyDate(event.date))}</span><span>Venue: ${esc(event.venue)}</span></div>
-        <div class="event-footer"><span class="organizer">${esc(event.organizer)}</span><button class="event-cta" type="button">Explore *</button></div></div></article>`;
+        <div class="event-footer"><span class="organizer">${esc(event.organizer)}</span><button class="event-cta" type="button">Explore &rarr;</button></div></div></article>`;
     }).join('');
     grid.querySelectorAll('.event-card').forEach(card => {
       const open = () => openEvent(events.find(event => String(event.id) === card.dataset.eventId));
@@ -79,10 +79,10 @@
     const current = (Number(event.registrations) || 0) + localCount;
     const capacity = Number(event.capacity) || 0;
     const remaining = capacity ? Math.max(0,capacity-current) : null;
-    $('#modal-type').textContent = `${event.type.toUpperCase()} * ${prettyDate(event.date).toUpperCase()}`;
+    $('#modal-type').textContent = `${event.type.toUpperCase()} / ${prettyDate(event.date).toUpperCase()}`;
     $('#modal-event-name').textContent = event.name;
-    $('#modal-emoji').textContent = typeIcons[event.type] || '*';
-    $('#modal-meta').innerHTML = `<span>Venue: ${esc(event.venue)}</span><span>* ${esc(event.organizer)}</span><span>* ${esc(event.department)} department</span>`;
+    $('#modal-emoji').textContent = typeIcons[event.type] || '+';
+    $('#modal-meta').innerHTML = `<span>Venue: ${esc(event.venue)}</span><span>Organizer: ${esc(event.organizer)}</span><span>Department: ${esc(event.department)}</span>`;
     $('#modal-description').textContent = `${event.name} is a ${event.type.toLowerCase()} hosted by ${event.organizer} at ${event.venue}. This listing is based on the project dataset; use the demo form below to try the registration flow.`;
     $('#spots-copy').textContent = capacity ? `${number(current)} of ${number(capacity)} recorded; ${number(remaining)} remaining` : `${number(current)} recorded`;
     $('#spots-progress').style.width = `${capacity ? Math.min(100,current/capacity*100) : 0}%`;
