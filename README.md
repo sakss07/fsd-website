@@ -1,4 +1,4 @@
-# Campusly | College Event Management
+# MITVPU | College Event Management
 
 A responsive, data-driven campus event portal built from `College_Event_Management_Cleaned_Phase1.csv`.
 
@@ -17,6 +17,7 @@ Then visit [http://localhost:8000](http://localhost:8000).
 ## What it does
 
 - Displays summary metrics calculated from the included event records.
+- Uses a distinct, locally stored illustration for each event type: competition, cultural, exhibition, seminar, sports, technical, and workshop.
 - Searches by event name, type, venue, department, and organizer.
 - Filters by event type and sorts by popularity, date, rating, or name.
 - Opens an event detail panel with venue, organizer, department, capacity, and registration information.
