@@ -28,6 +28,7 @@
 
   function setStats() {
     attendanceEventById=new Map(events.map(event=>[String(event.id),event]));
+    populateAttendeeTypeFilter();
     populateAttendeeEventFilter();
     $('#stat-events').textContent = number(events.length);
     $('#stat-attendance').textContent = number(events.reduce((total, event) => total + (Number(event.attended) || 0), 0));
@@ -125,6 +126,14 @@
       return `<article class="registration-row"><div class="registration-main"><strong>${esc(record.name)}</strong><span>${esc(record.email)}</span></div><div class="registration-details"><span>Student ID: ${esc(record.studentId)}</span><span>${esc(record.year)}</span><small>Registered ${esc(dateLabel)} · Demo sign-up</small></div></article>`;
     }).join('');
   }
+  function populateAttendeeTypeFilter() {
+    const select=$('#attendee-type-filter');
+    if (!select) return;
+    const selected=select.value||'all';
+    select.innerHTML='<option value="all">All event types</option>';
+    [...new Set(events.map(event=>event.type).filter(Boolean))].sort().forEach(type=>{const option=document.createElement('option');option.value=type;option.textContent=type;select.append(option);});
+    select.value=[...select.options].some(option=>option.value===selected)?selected:'all';
+  }
   function populateAttendeeEventFilter() {
     const select=$('#attendee-event-filter');
     if (!select || !attendeeRecords.length) return;
@@ -149,8 +158,7 @@
     fetch('./attendees.json').then(response=>{if(!response.ok)throw new Error(`Could not load attendee details (${response.status}).`);return response.json();}).then(records=>{
       if(!Array.isArray(records))throw new Error('Attendee details are not in the expected format.');
       attendeeRecords=records.filter(record=>record.s&&record.i);
-      const types=[...new Set(events.map(event=>event.type).filter(Boolean))].sort();
-      types.forEach(type=>{const option=document.createElement('option');option.value=type;option.textContent=type;$('#attendee-type-filter').append(option);});
+      populateAttendeeTypeFilter();
       populateAttendeeEventFilter();
       renderAttendees();
     }).catch(error=>{console.error(error);status.textContent='Attendee details could not be loaded. Refresh the page and try again.';$('#attendee-student-list').innerHTML='<div class="registration-empty">Attendee details are temporarily unavailable.</div>';});
