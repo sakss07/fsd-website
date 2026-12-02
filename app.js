@@ -13,6 +13,7 @@
   let selectedEvent = null;
   let rosterByEvent = Object.create(null);
   let ratingRecords = [];
+  let attendeeRecords = [];
   let toastTimer;
   const typeIcons = {Technical:'T',Workshop:'W',Cultural:'C',Sports:'S',Seminar:'O',Exhibition:'E',Competition:'+'};
   const typeClasses = {Technical:'technical',Workshop:'workshop',Cultural:'cultural',Sports:'sports',Seminar:'seminar',Exhibition:'exhibition',Competition:'competition'};
@@ -121,6 +122,37 @@
       return `<article class="registration-row"><div class="registration-main"><strong>${esc(record.name)}</strong><span>${esc(record.email)}</span></div><div class="registration-details"><span>Student ID: ${esc(record.studentId)}</span><span>${esc(record.year)}</span><small>Registered ${esc(dateLabel)} · Demo sign-up</small></div></article>`;
     }).join('');
   }
+  function renderAttendees() {
+    const selectedType=$('#attendee-type-filter').value;
+    const selectedEvent=$('#attendee-event-filter').value;
+    const query=$('#attendee-student-search').value.trim().toLowerCase();
+    const records=attendeeRecords.filter(record=>
+      (selectedType==='all' || record.eventType===selectedType) &&
+      (selectedEvent==='all' || record.eventId===selectedEvent) &&
+      (!query || record.studentId.toLowerCase().includes(query))
+    );
+    $('#attendees-status').textContent=`Showing ${number(records.length)} of ${number(attendeeRecords.length)} attendance records. The dataset contains ${number(new Set(attendeeRecords.map(record=>record.studentId)).size)} unique student IDs; names and emails are not provided.`;
+    const list=$('#attendee-student-list');
+    if (!records.length) { list.innerHTML='<div class="registration-empty">No attendance records match these filters.</div>'; return; }
+    list.innerHTML=records.map(record=>`<article class="attendee-student-row"><strong>${esc(record.studentId)}</strong><span>${esc(record.year ? `Year ${record.year}` : 'Year not provided')}</span><span class="attendee-event-name">${esc(record.eventName)} · ${esc(record.eventType)}</span><span>${esc(record.venue || 'Venue not provided')}</span><small>Event ${esc(record.eventDate ? prettyDate(record.eventDate) : 'date not provided')} · Registered ${esc(record.registrationDate ? prettyDate(record.registrationDate) : 'date not provided')}</small></article>`).join('');
+  }
+  function loadAttendees() {
+    const status=$('#attendees-status');
+    fetch('./attendees.json').then(response=>{if(!response.ok)throw new Error(`Could not load attendee details (${response.status}).`);return response.json();}).then(records=>{
+      if(!Array.isArray(records))throw new Error('Attendee details are not in the expected format.');
+      attendeeRecords=records.filter(record=>record.studentId && record.eventId);
+      const types=[...new Set(attendeeRecords.map(record=>record.eventType).filter(Boolean))].sort();
+      types.forEach(type=>{const option=document.createElement('option');option.value=type;option.textContent=type;$('#attendee-type-filter').append(option);});
+      const eventMap=new Map();
+      attendeeRecords.forEach(record=>{if(!eventMap.has(record.eventId))eventMap.set(record.eventId,record.eventName);});
+      [...eventMap.entries()].sort((x,y)=>x[1].localeCompare(y[1])).forEach(([id,name])=>{const option=document.createElement('option');option.value=id;option.textContent=name;$('#attendee-event-filter').append(option);});
+      renderAttendees();
+    }).catch(error=>{console.error(error);status.textContent='Attendee details could not be loaded. Refresh the page and try again.';$('#attendee-student-list').innerHTML='<div class="registration-empty">Attendee details are temporarily unavailable.</div>';});
+  }
+  $('#attendee-type-filter').addEventListener('change',renderAttendees);
+  $('#attendee-event-filter').addEventListener('change',renderAttendees);
+  $('#attendee-student-search').addEventListener('input',renderAttendees);
+  loadAttendees();
   function renderRatingStudents() {
     const selectedType=$('#rating-type-filter').value;
     const selectedEvent=$('#rating-event-select').value;
@@ -224,6 +256,7 @@
       if(open) panel.scrollIntoView({behavior:'smooth',block:'nearest'});
     });
   }
+  toggleDetailPanel('attendance-details-toggle','attendance-breakdown');
   toggleDetailPanel('rating-details-toggle','rating-breakdown');
   toggleDetailPanel('types-details-toggle','types-breakdown');
   document.querySelectorAll('[data-close-panel]').forEach(button=>button.addEventListener('click',()=>{
