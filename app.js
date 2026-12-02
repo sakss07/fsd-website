@@ -14,8 +14,8 @@
   let toastTimer;
   const typeIcons = {Technical:'T',Workshop:'W',Cultural:'C',Sports:'S',Seminar:'O',Exhibition:'E',Competition:'+'};
   const typeClasses = {Technical:'technical',Workshop:'workshop',Cultural:'cultural',Sports:'sports',Seminar:'seminar',Exhibition:'exhibition',Competition:'competition'};
-  const typeImages = {Technical:'technical.svg',Workshop:'workshop.svg',Cultural:'cultural.svg',Sports:'sports.svg',Seminar:'seminar.svg',Exhibition:'exhibition.svg',Competition:'competition.svg'};
-  const typeImageDescriptions = {Technical:'laptop with glowing code and circuit paths',Workshop:'hands-on creative tools and a lightbulb',Cultural:'stage curtains with music and dance lights',Sports:'basketball and running track',Seminar:'lectern and presentation screen',Exhibition:'colorful gallery display panels',Competition:'winner trophy and confetti'};
+  const typeImages = {"Technical":"https://images.unsplash.com/photo-1735494034924-f4fd13af1cea?auto=format&fit=crop&w=1000&q=85","Workshop":"https://images.unsplash.com/photo-1758522274307-6c3ce4d6fca2?auto=format&fit=crop&w=1000&q=85","Cultural":"https://images.unsplash.com/photo-1776883291831-ca37d8677358?auto=format&fit=crop&w=1000&q=85","Sports":"https://images.unsplash.com/photo-1638569693647-783d982f478d?auto=format&fit=crop&w=1000&q=85","Seminar":"https://images.unsplash.com/photo-1778876088510-84d7d8defaaa?auto=format&fit=crop&w=1000&q=85","Exhibition":"https://images.unsplash.com/photo-1768982417409-e8ed0361fc57?auto=format&fit=crop&w=1000&q=85","Competition":"https://images.unsplash.com/photo-1786025000198-29a968f7e3c9?auto=format&fit=crop&w=1000&q=85"};
+  const typeImageDescriptions = {Technical:'students collaborating on a technology project',Workshop:'a student learning to paint in a studio',Cultural:'a crowd enjoying a live music performance',Sports:'students playing basketball',Seminar:'an audience attending a campus presentation',Exhibition:'visitors viewing artwork in a gallery',Competition:'students playing chess in a tournament'};
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const safeRead = () => { try { return JSON.parse(localStorage.getItem(storageKey) || '{}'); } catch { return {}; } };
   const safeWrite = value => { try { localStorage.setItem(storageKey, JSON.stringify(value)); return true; } catch { showToast('Your browser could not save this demo registration.'); return false; } };
@@ -62,7 +62,7 @@
       const image = typeImages[event.type] || 'competition.svg';
       const rating = Number(event.rating) > 0 ? `<span class="rating">Rating ${Number(event.rating).toFixed(1)}</span>` : '';
       return `<article class="event-card" tabindex="0" role="button" aria-label="View ${esc(event.name)}" data-event-id="${esc(event.id)}" style="animation-delay:${Math.min(index*35,280)}ms">
-        <div class="event-cover cover-${color}"><img class="event-art" src="images/${image}" alt="${esc(event.type)} event illustration: ${esc(typeImageDescriptions[event.type] || 'campus event artwork')}" loading="lazy"><span class="event-tag">${esc(event.type)}</span></div>
+        <div class="event-cover cover-${color}"><img class="event-art" src="${image}" alt="${esc(event.type)} event photo: ${esc(typeImageDescriptions[event.type] || 'campus event artwork')}" loading="lazy"><span class="event-tag">${esc(event.type)}</span></div>
         <div class="event-body"><div class="event-title-row"><h3 class="event-title">${esc(event.name)}</h3>${rating}</div>
         <div class="event-meta"><span>Date: ${esc(prettyDate(event.date))}</span><span>Venue: ${esc(event.venue)}</span></div>
         <div class="event-footer"><span class="organizer">${esc(event.organizer)}</span><button class="event-cta" type="button">Explore &rarr;</button></div></div></article>`;
@@ -84,8 +84,8 @@
     const remaining = capacity ? Math.max(0,capacity-current) : null;
     $('#modal-type').textContent = `${event.type.toUpperCase()} / ${prettyDate(event.date).toUpperCase()}`;
     $('#modal-event-name').textContent = event.name;
-    $('#modal-emoji').src = `images/${typeImages[event.type] || 'competition.svg'}`;
-    $('#modal-emoji').alt = `${event.type} event illustration: ${typeImageDescriptions[event.type] || 'campus event artwork'}`;
+    $('#modal-emoji').src = typeImages[event.type] || typeImages.Competition;
+    $('#modal-emoji').alt = `${event.type} event photo: ${typeImageDescriptions[event.type] || 'campus event'}`;
     $('#modal-meta').innerHTML = `<span>Venue: ${esc(event.venue)}</span><span>Organizer: ${esc(event.organizer)}</span><span>Department: ${esc(event.department)}</span>`;
     $('#modal-description').textContent = `${event.name} is a ${event.type.toLowerCase()} hosted by ${event.organizer} at ${event.venue}. This listing is based on the project dataset; use the demo form below to try the registration flow.`;
     $('#spots-copy').textContent = capacity ? `${number(current)} of ${number(capacity)} recorded; ${number(remaining)} remaining` : `${number(current)} recorded`;
