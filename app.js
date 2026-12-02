@@ -137,7 +137,7 @@
         else value+=char;
       } else if (char==='"') quoted=true;
       else if (char===',') { row.push(value); value=''; }
-      else if (char==='\\n') { row.push(value.replace(/\\r$/,'')); rows.push(row); row=[]; value=''; }
+      else if (char==='\n') { row.push(value.replace(/\r$/,'')); rows.push(row); row=[]; value=''; }
       else value+=char;
     }
     if (value.length || row.length) { row.push(value.replace(/\\r$/,'')); rows.push(row); }
@@ -150,7 +150,7 @@
     try {
       const rows=parseCsv(await file.text());
       if (rows.length<2) throw new Error('The selected CSV has no student rows.');
-      const headers=rows[0].map(value=>value.trim().replace(/^\\uFEFF/,'').toLowerCase().replace(/[^a-z0-9]/g,''));
+      const headers=rows[0].map(value=>value.trim().replace(/^\uFEFF/,'').toLowerCase().replace(/[^a-z0-9]/g,''));
       const column=name=>headers.indexOf(name);
       const eventIdColumn=column('eventid'), studentColumn=column('studentid');
       if (eventIdColumn<0 || studentColumn<0) throw new Error('This CSV must include Event_ID and Student_ID columns.');
@@ -164,7 +164,7 @@
         if (attendance.toLowerCase()==='cancelled') return;
         (next[eventId] ||= []).push({
           studentId,
-          year:yearColumn>=0 ? String(row[yearColumn]||'').trim().replace(/\\.0$/,'') : '',
+          year:yearColumn>=0 ? String(row[yearColumn]||'').trim().replace(/\.0$/,'') : '',
           status:attendance || 'Registered',
           registeredDate:dateColumn>=0 ? String(row[dateColumn]||'').trim() : ''
         });
