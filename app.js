@@ -78,11 +78,7 @@
   function openEvent(event) {
     if (!event) return;
     selectedEvent = event;
-    const registrations = safeRead();
-    const localCount = (registrations[event.id] || []).length;
-    const current = (Number(event.registrations) || 0) + localCount;
-    const capacity = Number(event.capacity) || 0;
-    const remaining = capacity ? Math.max(0,capacity-current) : null;
+    updateSpots(event);
     $('#modal-type').textContent = `${event.type.toUpperCase()} / ${prettyDate(event.date).toUpperCase()}`;
     $('#modal-event-name').textContent = event.name;
     $('#modal-emoji').src = typeImages[event.type] || typeImages.Competition;
@@ -227,80 +223,3 @@
 
   fetch('./events.json').then(response=>{if(!response.ok)throw new Error(`Could not load event data (${response.status})`);return response.json();}).then(data=>{if(!Array.isArray(data)||!data.length)throw new Error('The event data is empty or invalid.');events=data;setStats();render();}).catch(error=>{console.error(error);$('#result-count').textContent='Event data could not be loaded.';grid.innerHTML='<div class="empty-state"><div>!</div><h3>We could not load the event list</h3><p>Make sure events.json is in the same folder and open the site through a local web server.</p></div>';});
 })();
-
-    updateSpots(event);
-    $('#modal-type').textContent = `${event.type.toUpperCase()} / ${prettyDate(event.date).toUpperCase()}`;
-    $('#modal-event-name').textContent = event.name;
-    $('#modal-emoji').src = typeImages[event.type] || typeImages.Competition;
-    $('#modal-emoji').alt = `${event.type} event photo: ${typeImageDescriptions[event.type] || 'campus event'}`;
-    $('#modal-meta').innerHTML = `<span>Venue: ${esc(event.venue)}</span><span>Organizer: ${esc(event.organizer)}</span><span>Department: ${esc(event.department)}</span>`;
-    $('#modal-description').textContent = `${event.name} is a ${event.type.toLowerCase()} hosted by ${event.organizer} at ${event.venue}. This listing is based on the project dataset; use the demo form below to try the registration flow.`;
-    $('#spots-copy').textContent = capacity ? `${number(current)} of ${number(capacity)} recorded; ${number(remaining)} remaining` : `${number(current)} recorded`;
-    $('#spots-progress').style.width = `${capacity ? Math.min(100,current/capacity*100) : 0}%`;
-    form.hidden = false; $('#success-state').hidden = true; form.reset(); errorBox.textContent = '';
-    form.querySelectorAll('.invalid').forEach(el => el.classList.remove('invalid'));
-    renderRegistrations(event);
-    modal.classList.add('open'); modal.setAttribute('aria-hidden','false'); document.body.style.overflow='hidden'; $('#close-modal').focus();
-  }
-  function renderRegistrations(event) {
-    const records = safeRead()[event.id] || [];
-    $('#registration-count').textContent = `${records.length} ${records.length === 1 ? 'student' : 'students'}`;
-    if (!records.length) {
-      $('#registration-list').innerHTML = '<div class="registration-empty">No students have signed up in this browser yet.</div>';
-      return;
-    }
-    $('#registration-list').innerHTML = [...records].reverse().map(record => {
-      const registeredDate = String(record.registeredAt || '').slice(0,10);
-      const dateLabel = registeredDate ? prettyDate(registeredDate) : 'Recently';
-      return `<article class="registration-row"><div class="registration-main"><strong>${esc(record.name)}</strong><span>${esc(record.email)}</span></div><div class="registration-details"><span>Student ID: ${esc(record.studentId)}</span><span>${esc(record.year)}</span><small>Registered ${esc(dateLabel)}</small></div></article>`;
-    }).join('');
-  }
-  function closeModal() { modal.classList.remove('open'); modal.setAttribute('aria-hidden','true'); document.body.style.overflow=''; selectedEvent=null; }
-  function showToast(message) { const toast=$('#toast'); toast.textContent=message; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>toast.classList.remove('show'),2800); }
-
-  function validate() {
-    let firstInvalid = null;
-    form.querySelectorAll('[required]').forEach(input => {
-      input.classList.remove('invalid');
-      const valid = input.type === 'checkbox' ? input.checked : input.checkValidity();
-      if (!valid) { input.classList.add('invalid'); firstInvalid ||= input; }
-    });
-    if (firstInvalid) { errorBox.textContent = firstInvalid.type === 'email' ? 'Enter a valid email address.' : firstInvalid.type === 'checkbox' ? 'Please accept event updates to continue.' : 'Please check the highlighted fields and try again.'; firstInvalid.focus(); return false; }
-    return true;
-  }
-
-  form.addEventListener('submit', event => {
-    event.preventDefault(); errorBox.textContent = '';
-    if (!validate() || !selectedEvent) return;
-    const data = new FormData(form);
-    const registrations = safeRead();
-    const list = registrations[selectedEvent.id] || [];
-    const email = String(data.get('email')).trim().toLowerCase();
-    if (list.some(item => item.email === email)) { errorBox.textContent = 'This email is already registered for this event.'; return; }
-    const capacity = Number(selectedEvent.capacity) || 0;
-    if (capacity && Number(selectedEvent.registrations) + list.length >= capacity) { errorBox.textContent = 'This event is full. Check back with the organizer for updates.'; return; }
-    const student = {name:String(data.get('name')).trim(),email,studentId:String(data.get('studentId')).trim(),year:String(data.get('year')),registeredAt:new Date().toISOString()};
-    list.push(student);
-    registrations[selectedEvent.id] = list;
-    if (!safeWrite(registrations)) return;
-    form.hidden = true; $('#success-state').hidden = false;
-    $('#success-copy').textContent = `Your registration for ${selectedEvent.name} is saved in this browser. Details:`;
-    $('#success-details').innerHTML = `<dl><div><dt>Name</dt><dd>${esc(student.name)}</dd></div><div><dt>Email</dt><dd>${esc(student.email)}</dd></div><div><dt>Student ID</dt><dd>${esc(student.studentId)}</dd></div><div><dt>Year</dt><dd>${esc(student.year)}</dd></div></dl>`;
-    renderRegistrations(selectedEvent);
-    showToast('Your demo registration is saved on this device.');
-  });
-
-  [searchInput,typeFilter,sortFilter].forEach(el => el.addEventListener(el===searchInput?'input':'change',render));
-  $('#clear-filters').addEventListener('click',e=>{e.preventDefault();searchInput.value='';typeFilter.value='all';sortFilter.value='popular';render();$('#events').scrollIntoView({behavior:'smooth'});});
-  $('#reset-search').addEventListener('click',()=>{$('#clear-filters').click();});
-  $('#close-modal').addEventListener('click',closeModal); $('#done-button').addEventListener('click',closeModal);
-  modal.addEventListener('click',e=>{if(e.target===modal)closeModal();});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('open'))closeModal();});
-  $('#menu-toggle').addEventListener('click',()=>$('#sidebar').classList.toggle('open'));
-  document.querySelectorAll('.nav-link').forEach(link=>link.addEventListener('click',()=>{$('#sidebar').classList.remove('open');document.querySelectorAll('.nav-link').forEach(item=>item.classList.remove('active'));link.classList.add('active');}));
-  if ('IntersectionObserver' in window) { const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('in-view');observer.unobserve(entry.target);}}),{threshold:.09});document.querySelectorAll('.reveal').forEach(node=>observer.observe(node)); } else document.querySelectorAll('.reveal').forEach(node=>node.classList.add('in-view'));
-
-  fetch('./events.json').then(response=>{if(!response.ok)throw new Error(`Could not load event data (${response.status})`);return response.json();}).then(data=>{if(!Array.isArray(data)||!data.length)throw new Error('The event data is empty or invalid.');events=data;setStats();render();}).catch(error=>{console.error(error);$('#result-count').textContent='Event data could not be loaded.';grid.innerHTML='<div class="empty-state"><div>!</div><h3>We could not load the event list</h3><p>Make sure events.json is in the same folder and open the site through a local web server.</p></div>';});
-})();
-
-
