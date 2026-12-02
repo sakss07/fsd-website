@@ -100,8 +100,6 @@
     const current = rosterCount + localCount;
     const capacity = Number(event.capacity) || 0;
     const remaining = capacity ? Math.max(0,capacity-current) : null;
-    $('#spots-copy').textContent = capacity ? `${number(current)} of ${number(capacity)} recorded; ${number(remaining)} remaining` : `${number(current)} recorded`;
-    $('#spots-progress').style.width = `${capacity ? Math.min(100,current/capacity*100) : 0}%`;
   }
   function renderRegistrations(event) {
     const demoRecords = safeRead()[event.id] || [];
