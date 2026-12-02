@@ -22,7 +22,7 @@ Then visit [http://localhost:8000](http://localhost:8000).
 - Filters by event type and sorts by popularity, date, rating, or name.
 - Opens an event detail panel with venue, organizer, department, capacity, and registration information.
 - Provides a responsive registration form with required fields, email and student ID validation, duplicate-email and capacity checks.
-- Shows each event's saved student sign-ups, including name, email, student ID, and year, and repeats the new student's details after confirmation.
+- Shows locally saved demo sign-ups for each event. You can also load the supplied CSV in the browser to view non-cancelled dataset registrations by event, including student ID, year, registration date, and attendance status. The CSV is read locally in memory and is not uploaded. The supplied dataset does not contain student names or email addresses.
 - Saves demo registrations in browser local storage. These registrations are local to the device and do not submit to a college server.
 - Includes reduced-motion support and keyboard-accessible event cards and dialogs.
 
