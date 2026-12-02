@@ -155,7 +155,7 @@
   }
   function loadAttendees() {
     const status=$('#attendees-status');
-    fetch('./attendees.json').then(response=>{if(!response.ok)throw new Error(`Could not load attendee details (${response.status}).`);return response.json();}).then(records=>{
+    fetch('./attendees.json?v=attendee-v2').then(response=>{if(!response.ok)throw new Error(`Could not load attendee details (${response.status}).`);return response.json();}).then(records=>{
       if(!Array.isArray(records))throw new Error('Attendee details are not in the expected format.');
       attendeeRecords=records.filter(record=>record.s&&record.i);
       populateAttendeeTypeFilter();
