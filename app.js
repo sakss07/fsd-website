@@ -85,8 +85,6 @@
     $('#modal-emoji').alt = `${event.type} event photo: ${typeImageDescriptions[event.type] || 'campus event'}`;
     $('#modal-meta').innerHTML = `<span>Venue: ${esc(event.venue)}</span><span>Organizer: ${esc(event.organizer)}</span><span>Department: ${esc(event.department)}</span>`;
     $('#modal-description').textContent = `${event.name} is a ${event.type.toLowerCase()} hosted by ${event.organizer} at ${event.venue}. This listing is based on the project dataset; use the demo form below to try the registration flow.`;
-    $('#spots-copy').textContent = capacity ? `${number(current)} of ${number(capacity)} recorded; ${number(remaining)} remaining` : `${number(current)} recorded`;
-    $('#spots-progress').style.width = `${capacity ? Math.min(100,current/capacity*100) : 0}%`;
     form.hidden = false; $('#success-state').hidden = true; form.reset(); errorBox.textContent = '';
     form.querySelectorAll('.invalid').forEach(el => el.classList.remove('invalid'));
     renderRegistrations(event);
