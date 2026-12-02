@@ -139,7 +139,8 @@
     if (value.length || row.length) { row.push(value.replace(/\r$/,'')); rows.push(row); }
     return rows;
   }
-  $('#roster-file').addEventListener('change', async event => {
+  const rosterInput = $('#roster-file');
+  if (rosterInput) rosterInput.addEventListener('change', async event => {
     const file=event.target.files && event.target.files[0];
     if (!file) return;
     const status=$('#roster-status');
