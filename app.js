@@ -140,7 +140,7 @@
       else if (char==='\n') { row.push(value.replace(/\r$/,'')); rows.push(row); row=[]; value=''; }
       else value+=char;
     }
-    if (value.length || row.length) { row.push(value.replace(/\\r$/,'')); rows.push(row); }
+    if (value.length || row.length) { row.push(value.replace(/\r$/,'')); rows.push(row); }
     return rows;
   }
   $('#roster-file').addEventListener('change', async event => {
