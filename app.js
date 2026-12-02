@@ -12,7 +12,7 @@
   let events = [];
   let selectedEvent = null;
   let rosterByEvent = Object.create(null);
-  let ratingByEvent = Object.create(null);
+  let ratingRecords = [];
   let toastTimer;
   const typeIcons = {Technical:'T',Workshop:'W',Cultural:'C',Sports:'S',Seminar:'O',Exhibition:'E',Competition:'+'};
   const typeClasses = {Technical:'technical',Workshop:'workshop',Cultural:'cultural',Sports:'sports',Seminar:'seminar',Exhibition:'exhibition',Competition:'competition'};
@@ -34,10 +34,7 @@
     [...new Set(events.map(event => event.type))].sort().forEach(type => {
       const option = document.createElement('option'); option.value = type; option.textContent = type; typeFilter.append(option);
     });
-    const ratingSelect=$('#rating-event-select');
-    if (ratingSelect) [...events].sort((x,y)=>x.name.localeCompare(y.name)).forEach(event=>{
-      const option=document.createElement('option'); option.value=event.id; option.textContent=`${event.name} · ${event.type}`; ratingSelect.append(option);
-    });
+
   }
 
   function filteredEvents() {
@@ -125,15 +122,52 @@
     }).join('');
   }
   function renderRatingStudents() {
-    const eventId=$('#rating-event-select').value;
-    const records=ratingByEvent[eventId] || [];
+    const selectedType=$('#rating-type-filter').value;
+    const selectedEvent=$('#rating-event-select').value;
+    const query=$('#rating-student-search').value.trim().toLowerCase();
+    const records=ratingRecords.filter(record=>
+      (selectedType==='all' || record.eventType===selectedType) &&
+      (selectedEvent==='all' || record.eventId===selectedEvent) &&
+      (!query || record.studentId.toLowerCase().includes(query))
+    );
     const list=$('#rating-student-list');
-    if (!eventId || !records.length) {
-      list.innerHTML='<div class="registration-empty">No rating entries for this event, or no event selected.</div>';
+    $('#ratings-status').textContent=`Showing ${number(records.length)} of ${number(ratingRecords.length)} rating records. Names and emails are not included in the supplied dataset.`;
+    if (!records.length) {
+      list.innerHTML='<div class="registration-empty">No ratings match these filters. Try another event, type, or student ID.</div>';
       return;
     }
-    list.innerHTML=records.map(record=>`<article class="rating-student-row"><strong>Student ID: ${esc(record.studentId)}</strong><span>Rating: ${esc(record.rating)} / 5</span><span>Status: ${esc(record.status || 'Not provided')}</span><small>Rated ${esc(record.date ? prettyDate(record.date) : 'date not provided')}</small></article>`).join('');
+    list.innerHTML=records.map(record=>`<article class="rating-student-row">
+      <strong>${esc(record.studentId)}</strong><span class="rating-score">${esc(record.rating)} / 5</span>
+      <span class="rating-event-name">${esc(record.eventName)} · ${esc(record.eventType)}</span>
+      <span>Status: ${esc(record.status || 'Not provided')}</span>
+      <small>Rated ${esc(record.date ? prettyDate(record.date) : 'date not provided')}</small>
+    </article>`).join('');
   }
+  function loadRatingRecords() {
+    const status=$('#ratings-status');
+    fetch('./ratings.json').then(response=>{
+      if (!response.ok) throw new Error(`Could not load student rating details (${response.status}).`);
+      return response.json();
+    }).then(records=>{
+      if (!Array.isArray(records)) throw new Error('Student rating details are not in the expected format.');
+      ratingRecords=records.filter(record=>record.studentId && Number(record.rating)>=1 && Number(record.rating)<=5);
+      const types=[...new Set(ratingRecords.map(record=>record.eventType).filter(Boolean))].sort();
+      const typeSelect=$('#rating-type-filter');
+      types.forEach(type=>{const option=document.createElement('option');option.value=type;option.textContent=type;typeSelect.append(option);});
+      const eventMap=new Map();
+      ratingRecords.forEach(record=>{if(!eventMap.has(record.eventId))eventMap.set(record.eventId,record.eventName);});
+      [...eventMap.entries()].sort((a,b)=>a[1].localeCompare(b[1])).forEach(([id,name])=>{const option=document.createElement('option');option.value=id;option.textContent=name;$('#rating-event-select').append(option);});
+      renderRatingStudents();
+    }).catch(error=>{
+      console.error(error);
+      status.textContent='Student rating details could not be loaded. Refresh the page and try again.';
+      $('#rating-student-list').innerHTML='<div class="registration-empty">Rating details are temporarily unavailable.</div>';
+    });
+  }
+  $('#rating-type-filter').addEventListener('change',renderRatingStudents);
+  $('#rating-event-select').addEventListener('change',renderRatingStudents);
+  $('#rating-student-search').addEventListener('input',renderRatingStudents);
+  loadRatingRecords();
   function parseCsv(text) {
     const rows=[]; let row=[]; let value=''; let quoted=false;
     for (let i=0;i<text.length;i++) {
