@@ -12,6 +12,7 @@
   let events = [];
   let selectedEvent = null;
   let rosterByEvent = Object.create(null);
+  let ratingByEvent = Object.create(null);
   let toastTimer;
   const typeIcons = {Technical:'T',Workshop:'W',Cultural:'C',Sports:'S',Seminar:'O',Exhibition:'E',Competition:'+'};
   const typeClasses = {Technical:'technical',Workshop:'workshop',Cultural:'cultural',Sports:'sports',Seminar:'seminar',Exhibition:'exhibition',Competition:'competition'};
@@ -32,6 +33,10 @@
     $('#nav-event-count').textContent = events.length;
     [...new Set(events.map(event => event.type))].sort().forEach(type => {
       const option = document.createElement('option'); option.value = type; option.textContent = type; typeFilter.append(option);
+    });
+    const ratingSelect=$('#rating-event-select');
+    if (ratingSelect) [...events].sort((x,y)=>x.name.localeCompare(y.name)).forEach(event=>{
+      const option=document.createElement('option'); option.value=event.id; option.textContent=`${event.name} · ${event.type}`; ratingSelect.append(option);
     });
   }
 
@@ -119,6 +124,16 @@
       return `<article class="registration-row"><div class="registration-main"><strong>${esc(record.name)}</strong><span>${esc(record.email)}</span></div><div class="registration-details"><span>Student ID: ${esc(record.studentId)}</span><span>${esc(record.year)}</span><small>Registered ${esc(dateLabel)} · Demo sign-up</small></div></article>`;
     }).join('');
   }
+  function renderRatingStudents() {
+    const eventId=$('#rating-event-select').value;
+    const records=ratingByEvent[eventId] || [];
+    const list=$('#rating-student-list');
+    if (!eventId || !records.length) {
+      list.innerHTML='<div class="registration-empty">No rating entries for this event, or no event selected.</div>';
+      return;
+    }
+    list.innerHTML=records.map(record=>`<article class="rating-student-row"><strong>Student ID: ${esc(record.studentId)}</strong><span>Rating: ${esc(record.rating)} / 5</span><span>Status: ${esc(record.status || 'Not provided')}</span><small>Rated ${esc(record.date ? prettyDate(record.date) : 'date not provided')}</small></article>`).join('');
+  }
   function parseCsv(text) {
     const rows=[]; let row=[]; let value=''; let quoted=false;
     for (let i=0;i<text.length;i++) {
@@ -135,6 +150,57 @@
     if (value.length || row.length) { row.push(value.replace(/\r$/,'')); rows.push(row); }
     return rows;
   }
+  const ratingsInput=$('#ratings-file');
+  if (ratingsInput) ratingsInput.addEventListener('change',async event=>{
+    const file=event.target.files && event.target.files[0];
+    if (!file) return;
+    const status=$('#ratings-status');
+    try {
+      const rows=parseCsv(await file.text());
+      if (rows.length<2) throw new Error('The selected CSV has no rating rows.');
+      const headers=rows[0].map(value=>value.trim().replace(/^\uFEFF/,'').toLowerCase().replace(/[^a-z0-9]/g,''));
+      const column=name=>headers.indexOf(name);
+      const eventIdColumn=column('eventid'),studentColumn=column('studentid'),ratingColumn=column('satisfactionrating');
+      if (eventIdColumn<0 || studentColumn<0 || ratingColumn<0) throw new Error('This CSV must include Event_ID, Student_ID, and Satisfaction_Rating columns.');
+      const statusColumn=column('attendancestatus'),dateColumn=column('registrationdate');
+      const next=Object.create(null);
+      rows.slice(1).forEach(row=>{
+        const eventId=String(row[eventIdColumn]||'').trim(),studentId=String(row[studentColumn]||'').trim();
+        const rating=Number(String(row[ratingColumn]||'').trim());
+        if (!eventId || !studentId || !Number.isFinite(rating) || rating<1 || rating>5) return;
+        (next[eventId] ||= []).push({studentId,rating,status:statusColumn>=0?String(row[statusColumn]||'').trim():'',date:dateColumn>=0?String(row[dateColumn]||'').trim():''});
+      });
+      ratingByEvent=next;
+      const count=Object.values(next).reduce((total,items)=>total+items.length,0);
+      const select=$('#rating-event-select'); select.disabled=false; select.value='';
+      status.textContent=`Loaded ${number(count)} rating responses across ${number(Object.keys(next).length)} events. Student IDs are only held in this browser session.`;
+      renderRatingStudents();
+    } catch(error) {
+      status.textContent=error.message || 'Could not read this CSV. Check the file and try again.';
+      showToast('Could not load the ratings CSV.');
+    }
+  });
+  $('#rating-event-select').addEventListener('change',renderRatingStudents);
+  function toggleDetailPanel(buttonId,panelId) {
+    const button=$('#'+buttonId),panel=$('#'+panelId);
+    button.addEventListener('click',()=>{
+      const open=panel.hidden;
+      panel.hidden=!open;
+      button.setAttribute('aria-expanded',String(open));
+      if(open) panel.scrollIntoView({behavior:'smooth',block:'nearest'});
+    });
+  }
+  toggleDetailPanel('rating-details-toggle','rating-breakdown');
+  toggleDetailPanel('types-details-toggle','types-breakdown');
+  document.querySelectorAll('[data-close-panel]').forEach(button=>button.addEventListener('click',()=>{
+    const panel=$('#'+button.dataset.closePanel); panel.hidden=true;
+    const toggle=button.dataset.closePanel==='rating-breakdown' ? $('#rating-details-toggle') : $('#types-details-toggle');
+    toggle.setAttribute('aria-expanded','false');
+  }));
+  document.querySelectorAll('[data-event-type]').forEach(button=>button.addEventListener('click',()=>{
+    typeFilter.value=button.dataset.eventType; render();
+    $('#events').scrollIntoView({behavior:'smooth'});
+  }));
   const rosterInput = $('#roster-file');
   if (rosterInput) rosterInput.addEventListener('change', async event => {
     const file=event.target.files && event.target.files[0];
